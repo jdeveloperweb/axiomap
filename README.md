@@ -15,7 +15,7 @@ for AI coding agents — **local-first, deterministic, and with no required LLM.
 ![Local-first](https://img.shields.io/badge/local--first-no%20LLM%20required-8b5cf6)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff69b4)
 
-[Quickstart](#quickstart) · [Commands](#commands) · [How it works](#how-it-works) · [Docs](#documentation) · [Example](#example)
+[Quickstart](#quickstart) · [Commands](#commands) · [Configuration](#configuration) · [AI](#ai-explanations-optional) · [Docs](#documentation) · [Roadmap](#roadmap)
 
 </div>
 
@@ -55,6 +55,10 @@ npx axiomap check    # CI gate — exits non-zero on violations
 
 `init` asks whether to enable AI (and the provider). Add `--no-generate` to only
 write the config, or `-y` for non-interactive defaults.
+
+> **Install:** requires Node.js ≥ 20. Run via `npx axiomap`, install globally
+> (`npm i -g axiomap`), or use it in CI (see below). Everything runs **locally** —
+> nothing is uploaded.
 
 Example `init` output:
 
@@ -115,7 +119,37 @@ reviewed in pull requests like any other code.
 | `axiomap diff`          | Score the architectural risk of a git diff.                 |
 | `axiomap explain`       | Explain findings via the **optional** AI integration.       |
 
-See [docs/cli.md](./docs/cli.md) for flags and exit codes.
+See [docs/cli.md](./docs/cli.md) for all flags.
+
+**Exit codes** (so CI behaves predictably):
+
+| Code | Meaning                                                      |
+| ---- | ----------------------------------------------------------- |
+| `0`  | Success / no blocking findings.                             |
+| `1`  | `check` found error-level issues or health below threshold. |
+| `2`  | Operational error (missing/invalid config, IO, git).        |
+
+`axiomap check` in CI:
+
+```text
+Architecture health: 77/100 (C) — threshold 70
+Errors: 1  Warnings: 3
+
+Blocking findings:
+  - Architecture boundary violation: domain imports the HTTP layer (src/domain/order.ts)
+
+✗ check failed (error-level findings)     # exit 1
+```
+
+`axiomap diff` scores the architectural risk of a change set:
+
+```text
+Risk: HIGH (67/100)
+Reasons:
+- Touches critical path: src/payments/**
+- Boundary violation in changed files
+- No related tests changed alongside critical code
+```
 
 ## Languages
 
@@ -140,6 +174,39 @@ axiomap init --language ts,python   # override detection
 
 Languages plug in via an analyzer registry, so **Go and Rust** (on the roadmap)
 slot in without changing the analysis core.
+
+## Configuration
+
+Everything is driven by a versioned `.axiomap/config.yml` (created by `init`).
+Modules are auto-detected, so the only thing you usually add is your
+**architecture rules**:
+
+```yaml
+project:
+  name: my-service
+
+# Forbid imports that cross architectural boundaries.
+architecture:
+  boundaries:
+    - id: domain-must-not-import-http
+      from: '**/domain/**'
+      cannotImport: ['**/http/**', '**/infrastructure/**']
+      severity: error # info | warning | error
+
+# Warn when high-stakes code lacks tests.
+criticalPaths:
+  - { path: '**/payment/**', reason: Payment processing }
+
+cycles: { enabled: true, severity: warning, maxAllowed: 0 }
+
+scoring:
+  failBelow: 70 # `check` fails below this health score
+```
+
+Health score: starts at 100; each category (boundary violations, cycles,
+untested critical files, high coupling) subtracts a capped penalty, mapped to a
+grade **A–F**. Full reference: [docs/configuration.md](./docs/configuration.md)
+and [docs/scoring.md](./docs/scoring.md).
 
 ## AI explanations (optional)
 
@@ -266,6 +333,23 @@ jobs:
       - run: npx axiomap check
 ```
 
+## Roadmap
+
+- **Go** and **Rust** analyzers (the registry makes them drop-in).
+- Per-language module detection across mixed roots.
+- Suggested boundaries from layering heuristics.
+- PR comments from the GitHub Action (today it reports via job status/logs).
+
+## Status & limitations
+
+Early but functional (v0.1): TypeScript/JavaScript, Python and Java are
+analyzed, with deterministic reports, scoring and generators. Known limits:
+
+- Python: dynamic `importlib` calls are not tracked.
+- Java: same-package references without an explicit `import` are not tracked.
+- Import resolution is structural (no full type-checking); unresolved imports
+  are reported, not guessed.
+
 ## Development
 
 Requires Node.js >= 20 and pnpm >= 9.
@@ -276,7 +360,7 @@ pnpm typecheck && pnpm lint && pnpm build && pnpm test
 pnpm axiomap --help
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](./CONTRIBUTING.md) — including how to add a language analyzer.
 
 ## Philosophy
 
