@@ -15,3 +15,4 @@ export {
 export type { ResolverContext, ResolutionResult } from './resolver.js';
 export { analyzeFiles } from './ts-analyzer.js';
 export type { AnalyzeOptions, AnalyzeResult } from './ts-analyzer.js';
+export { typescriptAnalyzer } from './analyzer.js';

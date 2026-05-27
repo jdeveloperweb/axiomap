@@ -33,4 +33,18 @@ semantic versioning.
   stdio.
 - **Example** — `examples/typescript-service` with an intentional boundary
   violation and an untested critical path.
-- **Docs** — configuration, CLI, scoring, architecture, GitHub Action and MCP.
+- **Language registry** — pluggable analyzers selected via `languages: [...]`;
+  `init` auto-detects languages, generates language-appropriate include/exclude
+  globs, and `--language` overrides. New languages slot in without changing the
+  analysis core.
+- **Python analyzer** (`@axiomap/analyzer-python`) — extracts `import` and
+  `from … import …` statements (relative and absolute), resolves modules,
+  packages (`__init__.py`) and `src/` roots, and detects external packages.
+- **Java analyzer** (`@axiomap/analyzer-java`) — extracts `import` /
+  `import static` / wildcard imports, resolves fully-qualified class names
+  against Maven/Gradle source roots (with nested-class fallback), and groups
+  external packages by prefix.
+- **Optional AI** (`@axiomap/ai`, off by default) — `axiomap explain` with
+  Anthropic/OpenAI/local providers; API key read from an env var (never stored),
+  `--redact` and `--dry-run` for transparency. The core remains AI-free.
+- **Docs** — configuration, CLI, scoring, architecture, GitHub Action, MCP and AI.

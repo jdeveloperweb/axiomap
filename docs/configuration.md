@@ -15,6 +15,12 @@ project:
   description: Example TypeScript service
   root: .
 
+# Enabled language analyzers. Available today: typescript, python, java
+# (javascript shares the typescript analyzer). Go/Rust are on the roadmap; an
+# unavailable language fails with a clear error.
+languages:
+  - typescript
+
 include:
   - "src/**/*.ts"
   - "src/**/*.tsx"
@@ -88,6 +94,12 @@ output:
   format:
     - markdown
     - json
+
+# Optional, opt-in AI (disabled by default). See docs/ai.md.
+ai:
+  enabled: false
+  provider: anthropic # anthropic | openai | local
+  apiKeyEnv: ANTHROPIC_API_KEY # key is read from this env var, never stored
 ```
 
 ## Fields
@@ -96,6 +108,7 @@ output:
 | ---------------------- | -------- | ------------------------------------ | -------------------------------------------------------- |
 | `project.name`         | yes      | —                                    | Project name shown in reports.                           |
 | `project.root`         | no       | `.`                                  | Root analyzed, relative to the working directory.        |
+| `languages`            | no       | `[typescript]`                       | Enabled analyzers: `typescript`, `python`, `java`.       |
 | `include`              | no       | `src/**/*.{ts,tsx,js,jsx}`           | Glob patterns of files to analyze.                       |
 | `exclude`              | no       | sensible defaults                    | Glob patterns to skip (merged with always-on ignores).   |
 | `language.typescript.aliases` | no | `{}`                                | tsconfig-style import aliases, e.g. `"@/*": "src/*"`.    |
@@ -107,6 +120,7 @@ output:
 | `scoring.failBelow`    | no       | `70`                                 | `check` fails below this health score.                   |
 | `scoring.weights`      | no       | see example                          | Max penalty per category (see [scoring](./scoring.md)).  |
 | `agent.generate.*`     | no       | all `true`                           | Which agent-context files to generate.                   |
+| `ai`                   | no       | disabled                             | Optional, opt-in AI (off by default). See [ai](./ai.md). |
 | `output.reportsDir`    | no       | `.axiomap/reports`                  | Where `scan` writes reports.                             |
 | `output.format`        | no       | `[markdown, json]`                   | Report formats to write.                                 |
 

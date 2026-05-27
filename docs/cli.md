@@ -21,9 +21,12 @@ Creates `.axiomap/config.yml` and the reports directory.
 
 ```bash
 axiomap init [--config <path>] [--force] [--minimal]
+             [--language <langs>] [--ai] [--ai-provider <p>]
 ```
 
-- Detects the project name (from `package.json`) and package manager.
+- Detects the project name (from `package.json`), package manager and languages.
+- `--language ts,go` overrides language detection (comma-separated).
+- `--ai [--ai-provider anthropic|openai|local]` writes an enabled AI block.
 - Refuses to overwrite an existing config without `--force`.
 
 ## `axiomap scan`
@@ -78,3 +81,16 @@ axiomap diff [--base <ref>] [--head <ref>] [--config <path>] [--json]
 ```
 
 Defaults: `--base main`, `--head HEAD`. Requires a git repository.
+
+## `axiomap explain`
+
+Explains findings using the **optional, opt-in** AI integration (disabled by
+default). See [ai.md](./ai.md).
+
+```bash
+axiomap explain [--config <path>] [--summary] [--redact] [--dry-run]
+```
+
+- `--summary` summarizes the architecture instead of explaining findings.
+- `--redact` replaces file paths with placeholders before sending.
+- `--dry-run` prints exactly what would be sent — no provider call, no key.

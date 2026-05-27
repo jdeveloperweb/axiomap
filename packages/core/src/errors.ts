@@ -10,6 +10,10 @@ export type AxioMapErrorCode =
   | 'POLICY_EVALUATION_FAILED'
   | 'GIT_DIFF_FAILED'
   | 'REPORT_WRITE_FAILED'
+  | 'UNSUPPORTED_LANGUAGE'
+  | 'AI_NOT_ENABLED'
+  | 'AI_KEY_MISSING'
+  | 'AI_REQUEST_FAILED'
   | 'FEATURE_NOT_IMPLEMENTED';
 
 export interface AxioMapErrorOptions {

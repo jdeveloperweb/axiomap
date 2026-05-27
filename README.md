@@ -90,17 +90,48 @@ reviewed in pull requests like any other code.
 | `axiomap map`           | Generate `CODEBASE_MAP.md` and `ARCHITECTURE.md`.           |
 | `axiomap agent-context` | Generate `AGENTS.md` / Copilot instructions / codebase map. |
 | `axiomap diff`          | Score the architectural risk of a git diff.                 |
+| `axiomap explain`       | Explain findings via the **optional** AI integration.       |
 
 See [docs/cli.md](./docs/cli.md) for flags and exit codes.
+
+## Languages & optional AI
+
+- **Languages:** TypeScript/JavaScript, **Python** and **Java** today. Languages
+  are selected in config (`languages: [...]`) via a pluggable analyzer registry —
+  Go and Rust are on the roadmap and slot in without changing the core.
+- **AI is optional and off by default.** The deterministic core needs no LLM.
+  Opt in with `axiomap init --ai`; the API key is read from an env var (never
+  stored), and `axiomap explain --dry-run` shows exactly what would be sent.
+
+## Packages
+
+AxioMap is a pnpm monorepo. The deterministic core is language- and
+AI-agnostic; analyzers and integrations plug in around it.
+
+| Package                         | Role                                                       |
+| ------------------------------- | ---------------------------------------------------------- |
+| `@axiomap/core`                 | Deterministic engine: config, graph, policies, scoring, reports. |
+| `@axiomap/cli`                  | The `axiomap` command-line interface.                      |
+| `@axiomap/analyzer-typescript`  | TypeScript/JavaScript import analysis.                     |
+| `@axiomap/analyzer-python`      | Python import analysis.                                    |
+| `@axiomap/analyzer-java`        | Java import analysis.                                      |
+| `@axiomap/ai`                   | Optional, opt-in AI explanations (off by default).         |
+| `@axiomap/mcp-server`           | MCP server (`axiomap-mcp`) for AI clients.                 |
+| `@axiomap/github-action`        | Composite action running `axiomap check` in CI.           |
+
+Adding a language is a self-contained new analyzer package — see
+[CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-language-analyzer).
 
 ## Documentation
 
 - [Configuration](./docs/configuration.md)
 - [CLI reference](./docs/cli.md)
 - [Scoring model](./docs/scoring.md)
+- [Optional AI](./docs/ai.md)
 - [Internal architecture](./docs/architecture.md)
 - [GitHub Action](./docs/github-action.md)
 - [MCP server](./docs/mcp.md)
+- [Contributing](./CONTRIBUTING.md)
 
 ## Example
 

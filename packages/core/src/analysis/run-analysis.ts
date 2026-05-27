@@ -115,16 +115,14 @@ export function runAnalysis(options: RunAnalysisOptions): ScanResult {
 }
 
 function buildLanguageProfiles(files: readonly SourceFile[]): LanguageProfile[] {
-  let typescript = 0;
-  let javascript = 0;
+  const counts = new Map<LanguageProfile['language'], number>();
   for (const file of files) {
-    if (file.language === 'typescript') typescript += 1;
-    else if (file.language === 'javascript') javascript += 1;
+    if (file.language === 'unknown') continue;
+    counts.set(file.language, (counts.get(file.language) ?? 0) + 1);
   }
-  const profiles: LanguageProfile[] = [];
-  if (typescript > 0) profiles.push({ language: 'typescript', fileCount: typescript });
-  if (javascript > 0) profiles.push({ language: 'javascript', fileCount: javascript });
-  return profiles;
+  return [...counts.entries()]
+    .map(([language, fileCount]) => ({ language, fileCount }))
+    .sort((a, b) => b.fileCount - a.fileCount || a.language.localeCompare(b.language));
 }
 
 function detectPackageManager(rootPath: string): PackageManager {

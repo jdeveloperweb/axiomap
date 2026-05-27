@@ -3,12 +3,17 @@ import type { FileKind, Language } from '../domain/types.js';
 
 const TS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts']);
 const JS_EXTENSIONS = new Set(['.js', '.jsx', '.mjs', '.cjs']);
+const PYTHON_EXTENSIONS = new Set(['.py', '.pyi']);
 
 /** Maps a file extension (including the dot) to a {@link Language}. */
 export function detectLanguage(extension: string): Language {
   const ext = extension.toLowerCase();
   if (TS_EXTENSIONS.has(ext)) return 'typescript';
   if (JS_EXTENSIONS.has(ext)) return 'javascript';
+  if (PYTHON_EXTENSIONS.has(ext)) return 'python';
+  if (ext === '.go') return 'go';
+  if (ext === '.rs') return 'rust';
+  if (ext === '.java') return 'java';
   return 'unknown';
 }
 

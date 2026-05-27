@@ -131,9 +131,34 @@ const outputSchema = z
   })
   .default({});
 
+/**
+ * Optional, opt-in AI integration (ADR-001 / TDD §26.3). Disabled by default;
+ * the deterministic core never depends on it. The API key is read from the
+ * named environment variable — it is never stored in config.
+ */
+const aiSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    provider: z.enum(['anthropic', 'openai', 'local']).default('anthropic'),
+    model: z.string().optional(),
+    /** Name of the env var holding the API key (the key itself is never stored). */
+    apiKeyEnv: z.string().default('ANTHROPIC_API_KEY'),
+    /** Base URL for `local`/OpenAI-compatible providers (e.g. Ollama). */
+    baseUrl: z.string().optional(),
+    features: z
+      .object({
+        explainFindings: z.boolean().default(true),
+        summarizeArchitecture: z.boolean().default(true),
+      })
+      .default({}),
+  })
+  .default({});
+
 /** Zod schema for `.axiomap/config.yml`. Applies defaults on parse. */
 export const axioMapConfigSchema = z.object({
   project: projectSchema,
+  /** Enabled language analyzers, selected from the registry (default: typescript). */
+  languages: z.array(z.string().min(1)).min(1).default(['typescript']),
   include: z.array(z.string()).default([...DEFAULT_INCLUDE]),
   exclude: z.array(z.string()).default([...DEFAULT_EXCLUDE]),
   language: languageSchema,
@@ -144,6 +169,7 @@ export const axioMapConfigSchema = z.object({
   tests: testsSchema,
   scoring: scoringSchema,
   agent: agentSchema,
+  ai: aiSchema,
   output: outputSchema,
 });
 
@@ -154,6 +180,7 @@ export type ModuleConfig = z.infer<typeof moduleSchema>;
 export type CriticalPathConfig = z.infer<typeof criticalPathSchema>;
 export type ScoringConfig = AxioMapConfig['scoring'];
 export type AgentConfig = AxioMapConfig['agent'];
+export type AiConfig = AxioMapConfig['ai'];
 export type Severity = z.infer<typeof severitySchema>;
 
 /**

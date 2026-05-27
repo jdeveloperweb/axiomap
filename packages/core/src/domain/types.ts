@@ -3,7 +3,14 @@
  * of an analyzed repository. They contain no behavior and no IO.
  */
 
-export type Language = 'typescript' | 'javascript' | 'unknown';
+export type Language =
+  | 'typescript'
+  | 'javascript'
+  | 'python'
+  | 'go'
+  | 'rust'
+  | 'java'
+  | 'unknown';
 
 export type FileKind =
   | 'source'

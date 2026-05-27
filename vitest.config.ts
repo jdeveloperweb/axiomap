@@ -11,6 +11,11 @@ export default defineConfig({
       '@axiomap/analyzer-typescript': resolvePkg(
         './packages/analyzer-typescript/src/index.ts',
       ),
+      '@axiomap/analyzer-python': resolvePkg(
+        './packages/analyzer-python/src/index.ts',
+      ),
+      '@axiomap/analyzer-java': resolvePkg('./packages/analyzer-java/src/index.ts'),
+      '@axiomap/ai': resolvePkg('./packages/ai/src/index.ts'),
       '@axiomap/test-utils': resolvePkg('./packages/test-utils/src/index.ts'),
     },
   },

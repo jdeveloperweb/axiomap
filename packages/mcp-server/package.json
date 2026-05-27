@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.13.0",
+    "@axiomap/analyzer-java": "workspace:*",
+    "@axiomap/analyzer-python": "workspace:*",
     "@axiomap/analyzer-typescript": "workspace:*",
     "@axiomap/core": "workspace:*",
     "zod": "^3.24.1"

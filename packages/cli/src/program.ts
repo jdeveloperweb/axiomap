@@ -6,6 +6,7 @@ import { registerCheckCommand } from './commands/check.js';
 import { registerMapCommand } from './commands/map.js';
 import { registerAgentContextCommand } from './commands/agent-context.js';
 import { registerDiffCommand } from './commands/diff.js';
+import { registerExplainCommand } from './commands/explain.js';
 
 /**
  * Builds the root AxioMap CLI command.
@@ -34,6 +35,7 @@ export function buildProgram(): Command {
   registerMapCommand(program);
   registerAgentContextCommand(program);
   registerDiffCommand(program);
+  registerExplainCommand(program);
 
   return program;
 }

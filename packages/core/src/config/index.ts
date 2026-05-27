@@ -13,10 +13,11 @@ export type {
   CriticalPathConfig,
   ScoringConfig,
   AgentConfig,
+  AiConfig,
 } from './schema.js';
 export { createDefaultConfig } from './default-config.js';
 export { renderConfigTemplate } from './template.js';
-export type { ConfigTemplateOptions } from './template.js';
+export type { ConfigTemplateOptions, ConfigTemplateAi } from './template.js';
 export {
   loadConfig,
   parseConfigObject,

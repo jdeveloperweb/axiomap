@@ -1,15 +1,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { analyzeFiles } from '@axiomap/analyzer-typescript';
 import {
   loadConfig,
   runAnalysis,
-  type AnalyzeFn,
   type LoadedConfig,
   type ScanResult,
 } from '@axiomap/core';
-
-const analyze: AnalyzeFn = (files, options) => analyzeFiles(files, options);
+import { buildAnalyzer } from './language-registry.js';
 
 export interface RepoContext {
   loaded: LoadedConfig;
@@ -22,7 +19,7 @@ export function loadRepoContext(cwd: string, configPath?: string): RepoContext {
   const result = runAnalysis({
     rootPath: loaded.rootPath,
     config: loaded.config,
-    analyze,
+    analyze: buildAnalyzer(loaded.config),
     agentContext: {
       agentsMdExists: existsSync(join(loaded.rootPath, 'AGENTS.md')),
       copilotInstructionsExists: existsSync(

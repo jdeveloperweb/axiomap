@@ -8,6 +8,12 @@
       "@axiomap/core/*": ["./packages/core/src/*"],
       "@axiomap/analyzer-typescript": ["./packages/analyzer-typescript/src/index.ts"],
       "@axiomap/analyzer-typescript/*": ["./packages/analyzer-typescript/src/*"],
+      "@axiomap/analyzer-python": ["./packages/analyzer-python/src/index.ts"],
+      "@axiomap/analyzer-python/*": ["./packages/analyzer-python/src/*"],
+      "@axiomap/analyzer-java": ["./packages/analyzer-java/src/index.ts"],
+      "@axiomap/analyzer-java/*": ["./packages/analyzer-java/src/*"],
+      "@axiomap/ai": ["./packages/ai/src/index.ts"],
+      "@axiomap/ai/*": ["./packages/ai/src/*"],
       "@axiomap/test-utils": ["./packages/test-utils/src/index.ts"],
       "@axiomap/test-utils/*": ["./packages/test-utils/src/*"]
     }
