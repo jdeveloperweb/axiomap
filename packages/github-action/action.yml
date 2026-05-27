@@ -1,0 +1,50 @@
+name: 'AxioMap'
+description: 'Map your codebase and enforce architecture rules in CI.'
+author: 'AxioMap contributors'
+branding:
+  icon: 'eye'
+  color: 'purple'
+
+inputs:
+  command:
+    description: 'AxioMap command to run (check, scan).'
+    required: false
+    default: 'check'
+  config:
+    description: 'Path to the AxioMap config file.'
+    required: false
+    default: ''
+  fail-below:
+    description: 'Fail when the architecture health score is below this value (check only).'
+    required: false
+    default: ''
+  package:
+    description: 'npm package providing the AxioMap CLI.'
+    required: false
+    default: 'axiomap'
+  version:
+    description: 'Version of the AxioMap CLI to install.'
+    required: false
+    default: 'latest'
+  working-directory:
+    description: 'Directory to run AxioMap in.'
+    required: false
+    default: '.'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install AxioMap CLI
+      shell: bash
+      run: npm install -g "${{ inputs.package }}@${{ inputs.version }}"
+
+    - name: Run AxioMap
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        args=("${{ inputs.command }}")
+        if [ -n "${{ inputs.config }}" ]; then args+=("--config" "${{ inputs.config }}"); fi
+        if [ -n "${{ inputs.fail-below }}" ]; then args+=("--fail-below" "${{ inputs.fail-below }}"); fi
+        echo "Running: axiomap ${args[*]}"
+        axiomap "${args[@]}"

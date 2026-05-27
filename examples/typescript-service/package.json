@@ -1,0 +1,12 @@
+{
+  "name": "typescript-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Example service demonstrating AxioMap architecture analysis.",
+  "scripts": {
+    "build": "echo \"(example) build placeholder\"",
+    "test": "echo \"(example) test placeholder\"",
+    "lint": "echo \"(example) lint placeholder\""
+  }
+}

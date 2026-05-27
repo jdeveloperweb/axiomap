@@ -1,0 +1,9 @@
+{
+  "name": "@axiomap/github-action",
+  "version": "0.1.0",
+  "description": "GitHub Action that runs AxioMap architecture checks in CI.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "files": ["action.yml", "README.md"]
+}

@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Test / coverage
+coverage/
+.vitest/
+
+# AxioMap generated reports (keep config, ignore generated reports)
+.axiomap/reports/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Internal planning docs (not part of the public repository)
+REPOLENS_CLAUDE_CODE_MASTER_PROMPT.md
+REPOLENS_TDD_COMPLETO.md
+AXIOMAP_*.md
+*_MASTER_PROMPT.md
+*_TDD_*.md

@@ -1,0 +1,297 @@
+{
+  "version": "1.0",
+  "repository": {
+    "name": "typescript-service",
+    "root": ".",
+    "packageManager": "unknown",
+    "languages": [
+      "typescript"
+    ],
+    "generatedAt": "2026-05-27T14:59:03.704Z"
+  },
+  "metrics": {
+    "filesAnalyzed": 9,
+    "modulesDetected": 5,
+    "edgesDetected": 13,
+    "circularDependencies": 0,
+    "boundaryViolations": 1,
+    "criticalFilesWithoutTests": 1
+  },
+  "scores": {
+    "health": {
+      "score": 77,
+      "grade": "C",
+      "factors": [
+        {
+          "name": "Boundary violations",
+          "impact": -10,
+          "explanation": "1 error and 0 warning boundary violation(s)."
+        },
+        {
+          "name": "Critical files without tests",
+          "impact": -3,
+          "explanation": "1 critical-path file(s) without related tests."
+        },
+        {
+          "name": "Missing agent context",
+          "impact": -10,
+          "explanation": "Configured agent-context files are missing."
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "architecture-boundary:domain-must-not-import-http-or-infra:src/domain/pricing.ts->src/http/request.ts",
+      "ruleId": "architecture-boundary",
+      "title": "Architecture boundary violation",
+      "description": "Domain cannot import HTTP or infrastructure layers",
+      "severity": "error",
+      "category": "architecture",
+      "evidence": [
+        {
+          "file": "src/domain/pricing.ts",
+          "message": "src/domain/pricing.ts imports src/http/request.ts"
+        }
+      ],
+      "recommendation": "Invert the dependency or move the shared code to a lower-level module that both layers may depend on."
+    },
+    {
+      "id": "critical-path-test:src/payments/processor.ts",
+      "ruleId": "critical-path-test",
+      "title": "Critical file without tests",
+      "description": "src/payments/processor.ts is on a critical path (Payment processing) but has no related test.",
+      "severity": "warning",
+      "category": "testing",
+      "evidence": [
+        {
+          "file": "src/payments/processor.ts",
+          "message": "No related test file found."
+        }
+      ],
+      "recommendation": "Add a unit or integration test that exercises this file before changing it."
+    },
+    {
+      "id": "missing-agent-context:copilot",
+      "ruleId": "missing-agent-context",
+      "title": "Missing agent context file",
+      "description": ".github/copilot-instructions.md is enabled in configuration but does not exist.",
+      "severity": "warning",
+      "category": "documentation",
+      "evidence": [
+        {
+          "file": ".github/copilot-instructions.md",
+          "message": "Expected file is missing."
+        }
+      ],
+      "recommendation": "Run `axiomap agent-context` to generate .github/copilot-instructions.md."
+    }
+  ],
+  "modules": [
+    {
+      "id": "application",
+      "name": "application",
+      "path": "src/application",
+      "files": [
+        "src/application/checkout.test.ts",
+        "src/application/checkout.ts"
+      ],
+      "tags": [
+        "use-cases"
+      ],
+      "inboundDependencies": 2,
+      "outboundDependencies": 2,
+      "instability": 0.5
+    },
+    {
+      "id": "domain",
+      "name": "domain",
+      "path": "src/domain",
+      "files": [
+        "src/domain/money.ts",
+        "src/domain/order.ts",
+        "src/domain/pricing.ts"
+      ],
+      "tags": [
+        "core",
+        "pure"
+      ],
+      "inboundDependencies": 6,
+      "outboundDependencies": 1,
+      "instability": 0.14
+    },
+    {
+      "id": "http",
+      "name": "http",
+      "path": "src/http",
+      "files": [
+        "src/http/request.ts",
+        "src/http/server.ts"
+      ],
+      "tags": [
+        "adapter"
+      ],
+      "inboundDependencies": 1,
+      "outboundDependencies": 3,
+      "instability": 0.75
+    },
+    {
+      "id": "infrastructure",
+      "name": "infrastructure",
+      "path": "src/infrastructure",
+      "files": [
+        "src/infrastructure/order-repository.ts"
+      ],
+      "tags": [
+        "io"
+      ],
+      "inboundDependencies": 1,
+      "outboundDependencies": 1,
+      "instability": 0.5
+    },
+    {
+      "id": "payments",
+      "name": "payments",
+      "path": "src/payments",
+      "files": [
+        "src/payments/processor.ts"
+      ],
+      "tags": [
+        "critical"
+      ],
+      "inboundDependencies": 0,
+      "outboundDependencies": 3,
+      "instability": 1
+    }
+  ],
+  "externalDependencies": [],
+  "graph": {
+    "nodes": [
+      {
+        "id": "src/application/checkout.test.ts",
+        "path": "src/application/checkout.test.ts",
+        "kind": "test"
+      },
+      {
+        "id": "src/application/checkout.ts",
+        "path": "src/application/checkout.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/domain/money.ts",
+        "path": "src/domain/money.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/domain/order.ts",
+        "path": "src/domain/order.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/domain/pricing.ts",
+        "path": "src/domain/pricing.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/http/request.ts",
+        "path": "src/http/request.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/http/server.ts",
+        "path": "src/http/server.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/infrastructure/order-repository.ts",
+        "path": "src/infrastructure/order-repository.ts",
+        "kind": "source"
+      },
+      {
+        "id": "src/payments/processor.ts",
+        "path": "src/payments/processor.ts",
+        "kind": "source"
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/application/checkout.test.ts",
+        "to": "src/application/checkout.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/application/checkout.ts",
+        "to": "src/domain/money.ts",
+        "kind": "type-only",
+        "weight": 1
+      },
+      {
+        "from": "src/application/checkout.ts",
+        "to": "src/domain/order.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/domain/order.ts",
+        "to": "src/domain/money.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/domain/pricing.ts",
+        "to": "src/domain/money.ts",
+        "kind": "type-only",
+        "weight": 1
+      },
+      {
+        "from": "src/domain/pricing.ts",
+        "to": "src/http/request.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/http/server.ts",
+        "to": "src/application/checkout.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/http/server.ts",
+        "to": "src/domain/order.ts",
+        "kind": "type-only",
+        "weight": 1
+      },
+      {
+        "from": "src/http/server.ts",
+        "to": "src/infrastructure/order-repository.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/infrastructure/order-repository.ts",
+        "to": "src/domain/order.ts",
+        "kind": "type-only",
+        "weight": 1
+      },
+      {
+        "from": "src/payments/processor.ts",
+        "to": "src/application/checkout.ts",
+        "kind": "static",
+        "weight": 1
+      },
+      {
+        "from": "src/payments/processor.ts",
+        "to": "src/domain/money.ts",
+        "kind": "type-only",
+        "weight": 1
+      },
+      {
+        "from": "src/payments/processor.ts",
+        "to": "src/domain/order.ts",
+        "kind": "type-only",
+        "weight": 1
+      }
+    ]
+  }
+}

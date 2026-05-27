@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "paths": {
+      "@axiomap/core": ["./packages/core/src/index.ts"],
+      "@axiomap/core/*": ["./packages/core/src/*"],
+      "@axiomap/analyzer-typescript": ["./packages/analyzer-typescript/src/index.ts"],
+      "@axiomap/analyzer-typescript/*": ["./packages/analyzer-typescript/src/*"],
+      "@axiomap/test-utils": ["./packages/test-utils/src/index.ts"],
+      "@axiomap/test-utils/*": ["./packages/test-utils/src/*"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "vitest.config.ts",
+    "eslint.config.js"
+  ],
+  "exclude": ["**/dist/**", "**/node_modules/**", "examples/**"]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@axiomap/cli",
+  "version": "0.1.0",
+  "description": "AxioMap command-line interface.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "axiomap": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@axiomap/analyzer-typescript": "workspace:*",
+    "@axiomap/core": "workspace:*",
+    "commander": "^13.0.0",
+    "picocolors": "^1.1.1",
+    "typescript": "^5.7.3"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

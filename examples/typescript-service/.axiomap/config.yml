@@ -1,0 +1,81 @@
+# AxioMap configuration for the example service.
+project:
+  name: typescript-service
+  description: Example TypeScript service analyzed by AxioMap
+  root: .
+
+include:
+  - "src/**/*.ts"
+
+exclude:
+  - "**/*.d.ts"
+  - "**/node_modules/**"
+
+modules:
+  - name: domain
+    path: src/domain
+    tags: [core, pure]
+  - name: application
+    path: src/application
+    tags: [use-cases]
+  - name: infrastructure
+    path: src/infrastructure
+    tags: [io]
+  - name: http
+    path: src/http
+    tags: [adapter]
+  - name: payments
+    path: src/payments
+    tags: [critical]
+
+architecture:
+  boundaries:
+    - id: domain-must-not-import-http-or-infra
+      description: Domain cannot import HTTP or infrastructure layers
+      from: src/domain/**
+      cannotImport:
+        - src/http/**
+        - src/infrastructure/**
+      severity: error
+    - id: application-must-not-import-http
+      description: Application must not depend on the HTTP layer
+      from: src/application/**
+      cannotImport:
+        - src/http/**
+      severity: warning
+
+cycles:
+  enabled: true
+  severity: warning
+  maxAllowed: 0
+
+criticalPaths:
+  - path: src/payments/**
+    reason: Payment processing
+
+tests:
+  patterns:
+    - "**/*.test.ts"
+    - "**/*.spec.ts"
+  requireTestsForCriticalPaths: true
+
+scoring:
+  failBelow: 70
+
+agent:
+  generate:
+    agentsMd: true
+    copilotInstructions: true
+    codebaseMap: true
+    architectureMd: true
+  instructions:
+    packageManager: pnpm
+    buildCommand: pnpm build
+    testCommand: pnpm test
+    lintCommand: pnpm lint
+
+output:
+  reportsDir: .axiomap/reports
+  format:
+    - markdown
+    - json
