@@ -1,6 +1,79 @@
 import type { ModuleConfig } from '../config/schema.js';
 import type { DependencyGraph, ModuleNode, SourceFile } from '../domain/types.js';
 
+/** Label used for files that sit directly in the common source root. */
+export const ROOT_MODULE_NAME = '(root)';
+
+/** Infers a human-readable architectural role from a module/folder name. */
+export function moduleRole(name: string): string {
+  const n = name.toLowerCase();
+  if (/(controller|^api$|web|rest|http|route|handler|endpoint)/.test(n)) {
+    return 'HTTP / API adapter';
+  }
+  if (/(service|usecase|use-case|application|^app$|business|logic|manager)/.test(n)) {
+    return 'Business logic';
+  }
+  if (/(repository|repositories|dao|persistence|store|^data$|mapper)/.test(n)) {
+    return 'Data access';
+  }
+  if (/(model|models|entity|entities|domain|^dto$|schema|^types?$)/.test(n)) {
+    return 'Domain / data model';
+  }
+  if (/(config|configuration|setup|bootstrap)/.test(n)) {
+    return 'Configuration';
+  }
+  if (/(util|utils|common|shared|helper|lib|^core$|infra|infrastructure)/.test(n)) {
+    return 'Utilities / infrastructure';
+  }
+  if (/(component|components|view|views|page|pages|^ui$|screen)/.test(n)) {
+    return 'UI / presentation';
+  }
+  return 'Module';
+}
+
+/**
+ * Derives modules from the actual directory structure when none are configured
+ * (or the configured ones match nothing). Files are grouped by the first path
+ * segment below their longest common directory prefix — e.g. a Spring app
+ * yields `api`, `service`, `repository`, `model`, … and a `src/` app yields its
+ * top-level folders. Detected modules are tagged `auto-detected`.
+ */
+export function detectModules(files: readonly SourceFile[]): ModuleConfig[] {
+  if (files.length === 0) return [];
+
+  // Detect from production sources only; mixing in test trees (e.g.
+  // `src/test/java`) would shorten the common prefix and yield `main`/`test`
+  // instead of the real packages.
+  const sources = files.filter((f) => f.kind !== 'test');
+  const considered = sources.length > 0 ? sources : files;
+  const dirSegmentsPerFile = considered.map((f) =>
+    f.relativePath.split('/').slice(0, -1),
+  );
+
+  let prefix = dirSegmentsPerFile[0] ?? [];
+  for (const segs of dirSegmentsPerFile) {
+    let i = 0;
+    while (i < prefix.length && i < segs.length && prefix[i] === segs[i]) i += 1;
+    prefix = prefix.slice(0, i);
+  }
+  const prefixLength = prefix.length;
+  const prefixPath = prefix.join('/');
+
+  const paths = new Map<string, string>();
+  for (const segs of dirSegmentsPerFile) {
+    if (segs.length > prefixLength) {
+      const name = segs[prefixLength]!;
+      paths.set(name, [...prefix, name].join('/'));
+    } else {
+      paths.set(ROOT_MODULE_NAME, prefixPath || '.');
+    }
+  }
+
+  return [...paths.entries()]
+    .map(([name, path]) => ({ name, path, tags: ['auto-detected'] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Returns the name of the most specific configured module that contains the
  * given file, or undefined when the file belongs to no configured module.

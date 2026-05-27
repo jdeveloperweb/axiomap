@@ -10,8 +10,9 @@ export {
   buildPayload,
   buildExplainPrompt,
   buildSummaryPrompt,
+  buildDocPrompt,
 } from './prompt.js';
-export type { AiPrompt, PromptOptions } from './prompt.js';
+export type { AiPrompt, PromptOptions, DocKind } from './prompt.js';
 export { createProvider } from './provider.js';
 export type { AiProvider, ProviderDeps, FetchFn } from './provider.js';
 export { createAiClient } from './client.js';

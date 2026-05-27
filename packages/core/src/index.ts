@@ -26,6 +26,8 @@ export type {
 } from './analysis/run-analysis.js';
 export { createCompositeAnalyzer } from './analysis/composite-analyzer.js';
 export type { LanguageAnalyzer } from './analysis/composite-analyzer.js';
+export { detectStack } from './analysis/stack.js';
+export type { StackItem } from './analysis/stack.js';
 export type { ScanResult } from './domain/result.js';
 export { createMatcher } from './glob.js';
 export { toPosix, normalizeRelative, relativePosix } from './paths.js';

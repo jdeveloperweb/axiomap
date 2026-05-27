@@ -112,7 +112,7 @@ ai:
 | `include`              | no       | `src/**/*.{ts,tsx,js,jsx}`           | Glob patterns of files to analyze.                       |
 | `exclude`              | no       | sensible defaults                    | Glob patterns to skip (merged with always-on ignores).   |
 | `language.typescript.aliases` | no | `{}`                                | tsconfig-style import aliases, e.g. `"@/*": "src/*"`.    |
-| `modules[]`            | no       | `[]`                                 | Named module paths for per-module metrics.               |
+| `modules[]`            | no       | auto-detected                        | Named module paths for per-module metrics. When omitted (or matching nothing) they are auto-detected from the folder structure. |
 | `architecture.boundaries[]` | no  | `[]`                                 | Forbidden cross-layer imports.                           |
 | `cycles`               | no       | enabled, warning, maxAllowed 0       | Circular dependency policy.                              |
 | `criticalPaths[]`      | no       | `[]`                                 | High-stakes paths that should have tests.                |

@@ -33,38 +33,41 @@ instructions — and guards it in CI.
 
 ## Features
 
-- 🗺️ **Dependency graph** for TypeScript / JavaScript (imports, re-exports, dynamic, type-only)
-- 🚧 **Architecture boundary** checks (`domain` must not import `http`, …)
-- 🔄 **Circular dependency** detection (Tarjan SCC)
+- ⚡ **One-command setup** — `axiomap init` detects your languages, **auto-detects modules**, analyzes, and generates everything in one step
+- 🗺️ **Dependency graph** for TypeScript / JavaScript, **Python** and **Java** (imports, re-exports, dynamic, type-only)
+- 🧩 **Auto-detected modules** with inferred roles (HTTP adapter / business logic / data access / domain) and instability
+- 🧰 **Stack detection** — recognizes Spring, LangChain4j, JPA, React, Django, … from your dependencies
+- 🚧 **Architecture boundary** checks + 🔄 **circular dependency** detection (Tarjan SCC)
 - 🎯 **Critical-path** test-gap and **high-coupling** detection
 - 📊 Deterministic **architecture health score** and **PR risk score**
-- 🤖 Generates **`AGENTS.md`**, `CODEBASE_MAP.md`, `ARCHITECTURE.md` and Copilot instructions
-- ✅ CI-friendly **`check`** with meaningful exit codes, plus a **GitHub Action**
-- 🔌 **MCP server** exposing codebase intelligence to AI clients
-- 📦 Markdown **and** JSON reports — stable and snapshot-friendly
+- 🤖 Generates **`AGENTS.md`**, `CODEBASE_MAP.md`, `ARCHITECTURE.md` (a real spec) and Copilot instructions
+- 🧠 **Optional AI** — writes a natural-language `OVERVIEW.md` and explains findings (opt-in, your key)
+- ✅ CI-friendly **`check`**, a **GitHub Action**, and an **MCP server** for AI clients
 
 ## Quickstart
 
 ```bash
-# in your repository
-npx axiomap init            # create .axiomap/config.yml
-npx axiomap scan            # analyze and write reports
-npx axiomap agent-context   # generate AGENTS.md + CODEBASE_MAP.md
-npx axiomap check           # CI gate — exits non-zero on violations
+# in your repository — one command sets up AND generates everything
+npx axiomap init     # → config + reports + AGENTS.md + CODEBASE_MAP.md + ARCHITECTURE.md
+npx axiomap check    # CI gate — exits non-zero on violations
 ```
 
-Example output:
+`init` asks whether to enable AI (and the provider). Add `--no-generate` to only
+write the config, or `-y` for non-interactive defaults.
+
+Example `init` output:
 
 ```text
-AxioMap Scan
+✓ Created .axiomap/config.yml (languages: java)
 
-Project: typescript-service
-Files analyzed: 9
-Modules detected: 5
-Circular dependencies: 0
-Boundary violations: 1
-Critical files without tests: 1
-Architecture health: 77/100 (C)
+Analyzed 45 file(s), 8 module(s) — health 100/100 (A).
+✓ Generated:
+- AGENTS.md
+- .github/copilot-instructions.md
+- CODEBASE_MAP.md
+- ARCHITECTURE.md
+- .axiomap/reports/latest.md
+- .axiomap/reports/latest.json
 ```
 
 ## How it works
@@ -84,7 +87,7 @@ reviewed in pull requests like any other code.
 
 | Command                 | What it does                                                |
 | ----------------------- | ----------------------------------------------------------- |
-| `axiomap init`          | Create `.axiomap/config.yml` and the reports directory.     |
+| `axiomap init`          | Set up config, analyze, and generate reports + docs (one step). |
 | `axiomap scan`          | Analyze the repo; write Markdown/JSON reports.              |
 | `axiomap check`         | CI mode; exit `1` on error findings or low health.          |
 | `axiomap map`           | Generate `CODEBASE_MAP.md` and `ARCHITECTURE.md`.           |
@@ -118,9 +121,15 @@ slot in without changing the analysis core.
 ## AI explanations (optional)
 
 AxioMap is fully deterministic and **needs no AI** — the core never calls an
-LLM. The AI integration is **opt-in and off by default**. When enabled,
-`axiomap explain` turns the analysis into a human explanation. It sends only the
-**analysis summary (findings, metrics, modules) — never your source code**.
+LLM. Everything above (modules, instability, hotspots, the docs) is computed
+deterministically. The AI integration is **opt-in and off by default**.
+
+When enabled, `axiomap explain` turns the analysis into a human explanation, and
+`axiomap init --ai` **rewrites `AGENTS.md`, `CODEBASE_MAP.md` and `ARCHITECTURE.md`
+with the model** (grounded on the deterministic baseline, so facts are preserved)
+and adds a natural-language `OVERVIEW.md`. If the AI call fails (e.g. no key), the
+deterministic versions are kept. AI requests send only the **analysis summary
+(findings, metrics, modules) — never your source code**.
 
 ### 1. Enable it
 

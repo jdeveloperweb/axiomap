@@ -39,6 +39,16 @@ const EXCLUDE_BY_LANGUAGE: Record<string, string[]> = {
   go: ['**/vendor/**'],
 };
 
+/** Test file patterns per language (combined with built-in detection). */
+const TEST_PATTERNS_BY_LANGUAGE: Record<string, string[]> = {
+  typescript: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', 'tests/**/*.ts'],
+  javascript: ['**/*.test.js', '**/*.spec.js'],
+  python: ['**/test_*.py', '**/*_test.py', 'tests/**/*.py'],
+  java: ['src/test/**/*.java', '**/*Test.java', '**/*Tests.java'],
+  go: ['**/*_test.go'],
+  rust: ['**/tests/**/*.rs'],
+};
+
 /** Collects unique globs for the enabled languages, falling back when none match. */
 function globsForLanguages(
   languages: readonly string[],
@@ -81,6 +91,12 @@ export function renderConfigTemplate(options: ConfigTemplateOptions): string {
   ]
     .map((g) => `  - "${g}"`)
     .join('\n');
+  const testPatternsYaml = globsForLanguages(languages, TEST_PATTERNS_BY_LANGUAGE, [
+    '**/*.test.ts',
+    '**/*.spec.ts',
+  ])
+    .map((g) => `    - "${g}"`)
+    .join('\n');
 
   const header = `# AxioMap configuration
 # Docs: https://github.com/axiomap/axiomap/blob/main/docs/configuration.md
@@ -120,49 +136,41 @@ output:
   }
 
   return `${header}
-# Group files into named modules to get per-module metrics and clearer reports.
-modules:
-  - name: domain
-    path: src/domain
-    tags: [core, pure]
-  - name: application
-    path: src/application
-    tags: [use-cases]
-  - name: infrastructure
-    path: src/infrastructure
-    tags: [io]
-  - name: http
-    path: src/http
-    tags: [adapter]
+# Modules are auto-detected from your folder structure when not configured.
+# Uncomment to name them explicitly (the names appear in reports):
+# modules:
+#   - name: domain
+#     path: src/domain
+#     tags: [core, pure]
+#   - name: http
+#     path: src/http
+#     tags: [adapter]
 
-# Forbid imports that cross architectural boundaries.
-architecture:
-  boundaries:
-    - id: domain-must-not-import-infrastructure
-      description: Domain cannot import infrastructure or HTTP adapters
-      from: src/domain/**
-      cannotImport:
-        - src/infrastructure/**
-        - src/http/**
-      severity: error
+# Forbid imports that cross architectural boundaries. Use the (auto-detected)
+# module folder names you see in \`axiomap scan\`. Example:
+# architecture:
+#   boundaries:
+#     - id: model-must-not-import-service
+#       description: Entities must not depend on services
+#       from: "**/model/**"
+#       cannotImport:
+#         - "**/service/**"
+#         - "**/api/**"
+#       severity: error
 
 cycles:
   enabled: true
   severity: warning
   maxAllowed: 0
 
-# Mark high-stakes paths so AxioMap warns when they lack tests.
-criticalPaths:
-  - path: src/payments/**
-    reason: Payment processing
-  - path: src/auth/**
-    reason: Authentication and session management
+# Mark high-stakes paths so AxioMap warns when they lack tests. Example:
+# criticalPaths:
+#   - path: "**/payment/**"
+#     reason: Payment processing
 
 tests:
   patterns:
-    - "**/*.test.ts"
-    - "**/*.spec.ts"
-    - "tests/**/*.ts"
+${testPatternsYaml}
   requireTestsForCriticalPaths: true
 
 scoring:

@@ -117,4 +117,17 @@ describe('createAiClient', () => {
     expect(text).toBe('summary.');
     expect(calls[0]?.url).toContain('/chat/completions');
   });
+
+  it('enrichDocument grounds the model on the baseline + analysis', async () => {
+    const ai: AiConfig = { ...result.config.ai, enabled: true, provider: 'anthropic' };
+    const { fetchImpl, calls } = recordingFetch({ content: [{ text: '# Enriched\n' }] });
+    const client = createAiClient(ai, { getEnv: () => 'k', fetchImpl });
+
+    const out = await client.enrichDocument('agents', '# Baseline AGENTS', result);
+    expect(out).toBe('# Enriched\n');
+    const body = JSON.parse(String(calls[0]?.init?.body));
+    const userMessage = body.messages[0].content as string;
+    expect(userMessage).toContain('# Baseline AGENTS'); // baseline is passed
+    expect(userMessage).toContain('demo'); // analysis payload is included
+  });
 });

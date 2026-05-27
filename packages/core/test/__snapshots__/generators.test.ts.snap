@@ -7,6 +7,16 @@ exports[`renderAgentsMd > matches the snapshot 1`] = `
 
 This repository (\`demo-service\`) is analyzed by AxioMap. Follow the architecture rules below before changing code.
 
+## Stack
+
+Zod
+
+## Modules
+
+- \`domain\` — Domain / data model (1 files, instability 0.5)
+- \`http\` — HTTP / API adapter (1 files, instability 0)
+- \`payments\` — Module (1 files, instability 1)
+
 ## Build and validation commands
 
 - Install: \`pnpm install\`
@@ -51,15 +61,26 @@ exports[`renderArchitectureMd > matches the snapshot 1`] = `
 
 ## Overview
 
-\`demo-service\` has 3 analyzed file(s) across 3 module(s). Architecture health is 87/100 (grade B).
+\`demo-service\` has 3 analyzed file(s) across 3 module(s) and 2 internal dependency edge(s). Architecture health is 87/100 (grade B).
 
-## Layers and modules
+## Stack
 
-| Module | Path | Instability | Tags |
-| --- | --- | --- | --- |
-| domain | \`src/domain\` | 0.5 | core |
-| http | \`src/http\` | 0 | adapter |
-| payments | \`src/payments\` | 1 | critical |
+- **Validation:** Zod
+
+## Modules
+
+| Module | Role | Files | In | Out | Instability |
+| --- | --- | ---: | ---: | ---: | ---: |
+| \`payments\` | Module | 1 | 0 | 1 | 1 |
+| \`domain\` | Domain / data model | 1 | 1 | 1 | 0.5 |
+| \`http\` | HTTP / API adapter | 1 | 1 | 0 | 0 |
+
+> Instability \`I = out / (in + out)\`: 0 = stable (many depend on it), 1 = unstable (depends on many). Healthy dependencies point from unstable to stable.
+
+## Key files
+
+- \`src/domain/order.ts\` — depended upon by 1 file(s)
+- \`src/http/request.ts\` — depended upon by 1 file(s)
 
 ## Boundaries
 
@@ -86,15 +107,17 @@ exports[`renderCodebaseMap > matches the snapshot 1`] = `
 
 ## Summary
 
-- Language: typescript
+- Languages: typescript (3)
 - Files analyzed: 3
 - Modules detected: 3
 - Dependency edges: 2
+- Stack: Zod
 
 ## Modules
 
 ### domain
 
+Role: Domain / data model
 Path: \`src/domain\`
 
 Tags: core
@@ -106,6 +129,7 @@ Tags: core
 
 ### http
 
+Role: HTTP / API adapter
 Path: \`src/http\`
 
 Tags: adapter
@@ -117,6 +141,7 @@ Tags: adapter
 
 ### payments
 
+Role: Module
 Path: \`src/payments\`
 
 Tags: critical

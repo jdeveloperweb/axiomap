@@ -1,5 +1,7 @@
 import type { ScanResult } from '../domain/result.js';
+import { detectStack } from '../analysis/stack.js';
 import { GraphIndex } from '../graph/dependency-graph.js';
+import { moduleRole } from '../graph/graph-metrics.js';
 
 /**
  * Renders `CODEBASE_MAP.md` — a structural map of the repository (TDD §23.5).
@@ -15,17 +17,22 @@ export function renderCodebaseMap(result: ScanResult): string {
   add('# Codebase Map', '');
 
   add('## Summary', '');
-  add(`- Language: ${primaryLanguage(snapshot)}`);
+  add(`- Languages: ${languageList(snapshot)}`);
   add(`- Files analyzed: ${snapshot.metrics.filesAnalyzed}`);
   add(`- Modules detected: ${snapshot.metrics.modulesDetected}`);
-  add(`- Dependency edges: ${snapshot.metrics.edgesDetected}`, '');
+  add(`- Dependency edges: ${snapshot.metrics.edgesDetected}`);
+  const stack = detectStack(snapshot.externalDependencies);
+  if (stack.length > 0) add(`- Stack: ${stack.map((s) => s.name).join(', ')}`);
+  add('');
 
   add('## Modules', '');
-  if (snapshot.modules.length === 0) {
-    add('No modules are configured. Add `modules` to `.axiomap/config.yml`.', '');
+  const modules = snapshot.modules.filter((m) => m.files.length > 0);
+  if (modules.length === 0) {
+    add('No modules detected.', '');
   } else {
-    for (const mod of snapshot.modules) {
+    for (const mod of modules) {
       add(`### ${mod.name}`, '');
+      add(`Role: ${moduleRole(mod.name)}`);
       add(`Path: \`${mod.path}\``, '');
       if (mod.tags.length > 0) add(`Tags: ${mod.tags.join(', ')}`, '');
       add(`- Files: ${mod.files.length}`);
@@ -62,9 +69,9 @@ export function renderCodebaseMap(result: ScanResult): string {
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-function primaryLanguage(snapshot: ScanResult['snapshot']): string {
-  const top = [...snapshot.languageProfiles].sort((a, b) => b.fileCount - a.fileCount)[0];
-  return top ? top.language : 'unknown';
+function languageList(snapshot: ScanResult['snapshot']): string {
+  if (snapshot.languageProfiles.length === 0) return 'unknown';
+  return snapshot.languageProfiles.map((p) => `${p.language} (${p.fileCount})`).join(', ');
 }
 
 /** Top files by inbound degree (change-impact hotspots). */

@@ -17,16 +17,22 @@ Global options: `--verbose` (diagnostics to stderr), `--no-color`, `--version`,
 
 ## `axiomap init`
 
-Creates `.axiomap/config.yml` and the reports directory.
+Sets up AxioMap. In a terminal it asks whether to enable AI (and the provider),
+then — by default — **analyzes the repo and generates everything in one step**:
+reports, `AGENTS.md`, `CODEBASE_MAP.md` and `ARCHITECTURE.md`. With AI enabled it
+also writes an AI-authored `OVERVIEW.md`.
 
 ```bash
 axiomap init [--config <path>] [--force] [--minimal]
              [--language <langs>] [--ai] [--ai-provider <p>]
+             [--no-generate] [-y|--yes]
 ```
 
 - Detects the project name (from `package.json`), package manager and languages.
 - `--language ts,go` overrides language detection (comma-separated).
-- `--ai [--ai-provider anthropic|openai|local]` writes an enabled AI block.
+- `--ai [--ai-provider anthropic|openai|local]` enables the AI block.
+- `--no-generate` only writes the config (no analysis/docs).
+- `-y`/`--yes` accepts defaults without prompts (for scripts/CI).
 - Refuses to overwrite an existing config without `--force`.
 
 ## `axiomap scan`

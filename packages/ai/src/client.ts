@@ -1,5 +1,11 @@
 import { AxioMapError, type AiConfig, type ScanResult } from '@axiomap/core';
-import { buildExplainPrompt, buildSummaryPrompt, type PromptOptions } from './prompt.js';
+import {
+  buildDocPrompt,
+  buildExplainPrompt,
+  buildSummaryPrompt,
+  type DocKind,
+  type PromptOptions,
+} from './prompt.js';
 import { createProvider, type FetchFn } from './provider.js';
 
 export interface AiClientDeps {
@@ -12,6 +18,13 @@ export interface AiClient {
   readonly provider: string;
   explainFindings(result: ScanResult, options?: PromptOptions): Promise<string>;
   summarizeArchitecture(result: ScanResult, options?: PromptOptions): Promise<string>;
+  /** Rewrites a deterministic baseline document into a clearer one (grounded). */
+  enrichDocument(
+    kind: DocKind,
+    baseline: string,
+    result: ScanResult,
+    options?: PromptOptions,
+  ): Promise<string>;
 }
 
 /**
@@ -47,5 +60,7 @@ export function createAiClient(config: AiConfig, deps: AiClientDeps = {}): AiCli
       provider.complete(buildExplainPrompt(result, options)),
     summarizeArchitecture: (result, options) =>
       provider.complete(buildSummaryPrompt(result, options)),
+    enrichDocument: (kind, baseline, result, options) =>
+      provider.complete(buildDocPrompt(kind, baseline, result, options)),
   };
 }

@@ -21,6 +21,9 @@ const DEFAULT_MODEL: Record<AiConfig['provider'], string> = {
 
 const DEFAULT_LOCAL_BASE_URL = 'http://localhost:11434/v1';
 
+/** Generous token budget so generated documents are not truncated. */
+const MAX_TOKENS = 4096;
+
 /**
  * Builds a provider that talks to a hosted or local model over HTTP using the
  * global `fetch` (no SDK dependency). `fetchImpl` is injectable for testing.
@@ -43,7 +46,7 @@ export function createProvider(config: AiConfig, deps: ProviderDeps = {}): AiPro
           },
           {
             model,
-            max_tokens: 1024,
+            max_tokens: MAX_TOKENS,
             system: prompt.system,
             messages: [{ role: 'user', content: prompt.user }],
           },
@@ -66,6 +69,7 @@ export function createProvider(config: AiConfig, deps: ProviderDeps = {}): AiPro
       if (deps.apiKey) headers['authorization'] = `Bearer ${deps.apiKey}`;
       const data = await postJson(fetchImpl, `${baseUrl}/chat/completions`, headers, {
         model,
+        max_tokens: MAX_TOKENS,
         messages: [
           { role: 'system', content: prompt.system },
           { role: 'user', content: prompt.user },

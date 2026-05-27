@@ -12,7 +12,7 @@ import type {
 } from '../domain/types.js';
 import { buildGraph, GraphIndex } from '../graph/dependency-graph.js';
 import { detectCycles } from '../graph/cycle-detector.js';
-import { buildModules } from '../graph/graph-metrics.js';
+import { buildModules, detectModules } from '../graph/graph-metrics.js';
 import { runPolicies } from '../policy/policy-engine.js';
 import { RULE_IDS, type AgentContextPresence, type PolicyRule } from '../policy/types.js';
 import { calculateArchitectureHealth } from '../scoring/architecture-health.js';
@@ -68,7 +68,15 @@ export function runAnalysis(options: RunAnalysisOptions): ScanResult {
 
   const graph = buildGraph(files);
   const cycles = detectCycles(graph);
-  const modules = buildModules(files, graph, config.modules);
+
+  // Use the configured modules; if they cover no files (empty or mismatched),
+  // fall back to modules auto-detected from the directory structure so the map
+  // and metrics reflect the real architecture.
+  let modules = buildModules(files, graph, config.modules);
+  if (files.length > 0 && modules.every((m) => m.files.length === 0)) {
+    modules = buildModules(files, graph, detectModules(files));
+  }
+
   const graphIndex = new GraphIndex(graph);
 
   const findings = runPolicies(

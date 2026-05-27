@@ -33,6 +33,33 @@ semantic versioning.
   stdio.
 - **Example** — `examples/typescript-service` with an intentional boundary
   violation and an untested critical path.
+- **One-command setup** — `axiomap init` is now interactive (asks whether to
+  enable AI and which provider) and, by default, runs the analysis and generates
+  reports + `AGENTS.md`/`CODEBASE_MAP.md`/`ARCHITECTURE.md` in one step
+  (`--no-generate` to skip, `-y` for non-interactive defaults).
+- **Stack detection** — the analyzed dependencies are mapped to a friendly tech
+  stack (Spring, LangChain4j, JPA, React, Django, …), shown in `ARCHITECTURE.md`,
+  `CODEBASE_MAP.md` and `AGENTS.md`.
+- **Richer `ARCHITECTURE.md`** — now a specification: purpose, stack, modules
+  with inferred **roles** (HTTP adapter / business logic / data access / domain)
+  and instability, key files, boundaries, risks and next steps.
+- **AI-enriched docs** — when AI is enabled, `init` rewrites `AGENTS.md`,
+  `CODEBASE_MAP.md` and `ARCHITECTURE.md` with the model (grounded on the
+  deterministic baseline so facts are preserved) and adds a natural-language
+  `OVERVIEW.md`. The model receives a rich payload (per-module files,
+  module-to-module dependencies, key files with their dependencies, cycles) and
+  a generous token budget, and is prompted for detailed, per-module/per-file
+  documentation. Each step degrades gracefully to the deterministic version if
+  the AI call fails (e.g. no API key).
+- **Automatic module detection** — when no modules are configured (or they
+  match nothing), modules are derived from the directory structure below the
+  common source root, so the codebase map and per-module metrics
+  (inbound/outbound/instability) are meaningful out of the box.
+- **Cross-language test detection** — tests are recognized by built-in
+  conventions (`src/test/**`, `*Test.java`, `test_*.py`, `*_test.go`,
+  `__tests__`) in addition to configured patterns; `init` writes
+  language-appropriate test patterns and no longer emits dead example
+  modules/boundaries.
 - **Language registry** — pluggable analyzers selected via `languages: [...]`;
   `init` auto-detects languages, generates language-appropriate include/exclude
   globs, and `--language` overrides. New languages slot in without changing the

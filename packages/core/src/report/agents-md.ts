@@ -1,5 +1,7 @@
 import type { AxioMapConfig } from '../config/schema.js';
 import type { ScanResult } from '../domain/result.js';
+import { detectStack } from '../analysis/stack.js';
+import { moduleRole } from '../graph/graph-metrics.js';
 
 interface Commands {
   install: string;
@@ -41,6 +43,29 @@ export function renderAgentsMd(result: ScanResult): string {
       'Follow the architecture rules below before changing code.',
     '',
   );
+
+  add('## Stack', '');
+  const stack = detectStack(snapshot.externalDependencies);
+  add(
+    stack.length > 0
+      ? stack.map((s) => s.name).join(', ')
+      : 'No well-known stack detected from dependencies.',
+    '',
+  );
+
+  add('## Modules', '');
+  const modules = snapshot.modules.filter((m) => m.files.length > 0);
+  if (modules.length === 0) {
+    add('No modules detected.', '');
+  } else {
+    for (const mod of modules) {
+      add(
+        `- \`${mod.name}\` — ${moduleRole(mod.name)} ` +
+          `(${mod.files.length} files, instability ${mod.instability})`,
+      );
+    }
+    add('');
+  }
 
   add('## Build and validation commands', '');
   add(`- Install: \`${cmd.install}\``);

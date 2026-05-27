@@ -1,8 +1,12 @@
 import type { ScanResult } from '../domain/result.js';
+import { detectStack } from '../analysis/stack.js';
+import { GraphIndex } from '../graph/dependency-graph.js';
+import { moduleRole } from '../graph/graph-metrics.js';
 
 /**
- * Renders `ARCHITECTURE.md` — inferred architecture, configured layers,
- * boundaries, risks and next steps. Deterministic and timestamp-free.
+ * Renders `ARCHITECTURE.md` — a specification of the repository: purpose,
+ * detected stack, modules and their roles, key files, boundaries, risks and
+ * next steps. Deterministic and timestamp-free.
  */
 export function renderArchitectureMd(result: ScanResult): string {
   const { config, snapshot, health } = result;
@@ -15,31 +19,79 @@ export function renderArchitectureMd(result: ScanResult): string {
 
   add('## Overview', '');
   add(
-    `\`${config.project.name}\` has ${snapshot.metrics.filesAnalyzed} analyzed file(s) ` +
-      `across ${snapshot.metrics.modulesDetected} module(s). ` +
+    `\`${config.project.name}\`${config.project.description ? ` — ${config.project.description}` : ''} ` +
+      `has ${snapshot.metrics.filesAnalyzed} analyzed file(s) across ` +
+      `${snapshot.metrics.modulesDetected} module(s) and ` +
+      `${snapshot.metrics.edgesDetected} internal dependency edge(s). ` +
       `Architecture health is ${health.score}/100 (grade ${health.grade}).`,
     '',
   );
 
-  add('## Layers and modules', '');
-  if (snapshot.modules.length === 0) {
-    add('No modules are configured.', '');
+  add('## Stack', '');
+  const stack = detectStack(snapshot.externalDependencies);
+  if (stack.length === 0) {
+    add('No well-known technologies detected from dependencies.', '');
   } else {
-    add('| Module | Path | Instability | Tags |', '| --- | --- | --- | --- |');
-    for (const mod of snapshot.modules) {
-      add(`| ${mod.name} | \`${mod.path}\` | ${mod.instability} | ${mod.tags.join(', ')} |`);
+    const byCategory = new Map<string, string[]>();
+    for (const item of stack) {
+      const list = byCategory.get(item.category) ?? [];
+      list.push(item.name);
+      byCategory.set(item.category, list);
+    }
+    for (const [category, names] of byCategory) {
+      add(`- **${category}:** ${names.join(', ')}`);
+    }
+    add('');
+  }
+
+  add('## Modules', '');
+  const modules = snapshot.modules.filter((m) => m.files.length > 0);
+  if (modules.length === 0) {
+    add('No modules detected.', '');
+  } else {
+    add(
+      '| Module | Role | Files | In | Out | Instability |',
+      '| --- | --- | ---: | ---: | ---: | ---: |',
+    );
+    for (const mod of [...modules].sort((a, b) => b.instability - a.instability)) {
+      add(
+        `| \`${mod.name}\` | ${moduleRole(mod.name)} | ${mod.files.length} | ` +
+          `${mod.inboundDependencies} | ${mod.outboundDependencies} | ${mod.instability} |`,
+      );
+    }
+    add('');
+    add(
+      '> Instability `I = out / (in + out)`: 0 = stable (many depend on it), ' +
+        '1 = unstable (depends on many). Healthy dependencies point from unstable to stable.',
+      '',
+    );
+  }
+
+  add('## Key files', '');
+  const keyFiles = mostDependedUpon(result);
+  if (keyFiles.length === 0) {
+    add('No high-impact files detected.', '');
+  } else {
+    for (const { path, dependents } of keyFiles) {
+      add(`- \`${path}\` — depended upon by ${dependents} file(s)`);
     }
     add('');
   }
 
   add('## Boundaries', '');
   if (config.architecture.boundaries.length === 0) {
-    add('No architectural boundaries are configured.', '');
+    add(
+      'No architectural boundaries configured. Add `architecture.boundaries` to ' +
+        '`.axiomap/config.yml` to enforce rules (e.g. the domain must not import the API layer).',
+      '',
+    );
   } else {
     for (const b of config.architecture.boundaries) {
-      add(`- **${b.id}** (${b.severity}): \`${b.from}\` cannot import ${b.cannotImport
-        .map((p) => `\`${p}\``)
-        .join(', ')}.`);
+      add(
+        `- **${b.id}** (${b.severity}): \`${b.from}\` cannot import ${b.cannotImport
+          .map((p) => `\`${p}\``)
+          .join(', ')}.`,
+      );
     }
     add('');
   }
@@ -63,6 +115,17 @@ export function renderArchitectureMd(result: ScanResult): string {
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
+function mostDependedUpon(
+  result: ScanResult,
+): Array<{ path: string; dependents: number }> {
+  const index = new GraphIndex(result.snapshot.graph);
+  return result.snapshot.graph.nodes
+    .map((node) => ({ path: node.id, dependents: index.inboundDegree(node.id) }))
+    .filter((entry) => entry.dependents > 0)
+    .sort((a, b) => b.dependents - a.dependents || a.path.localeCompare(b.path))
+    .slice(0, 10);
+}
+
 function riskLines(result: ScanResult): string[] {
   const m = result.snapshot.metrics;
   const risks: string[] = [];
@@ -75,6 +138,12 @@ function riskLines(result: ScanResult): string[] {
   if (m.criticalFilesWithoutTests > 0) {
     risks.push(`${m.criticalFilesWithoutTests} critical-path file(s) without tests.`);
   }
+  const unstable = result.snapshot.modules
+    .filter((mod) => mod.files.length > 1 && mod.instability >= 0.7)
+    .map((mod) => mod.name);
+  if (unstable.length > 0) {
+    risks.push(`Highly unstable module(s): ${unstable.join(', ')} (instability ≥ 0.7).`);
+  }
   return risks;
 }
 
@@ -82,8 +151,12 @@ function nextSteps(result: ScanResult): string[] {
   const m = result.snapshot.metrics;
   const steps: string[] = [];
   if (m.boundaryViolations > 0) steps.push('Resolve boundary violations or revise the rules.');
-  if (m.circularDependencies > 0) steps.push('Break circular dependencies into a lower-level module.');
+  if (m.circularDependencies > 0)
+    steps.push('Break circular dependencies into a lower-level module.');
   if (m.criticalFilesWithoutTests > 0) steps.push('Add tests for critical-path files.');
-  if (steps.length === 0) steps.push('Keep the architecture healthy by running `axiomap check` in CI.');
+  if (result.config.architecture.boundaries.length === 0)
+    steps.push('Define architecture boundaries so `axiomap check` can enforce them.');
+  if (steps.length === 0)
+    steps.push('Keep the architecture healthy by running `axiomap check` in CI.');
   return steps;
 }
