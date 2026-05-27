@@ -94,14 +94,91 @@ reviewed in pull requests like any other code.
 
 See [docs/cli.md](./docs/cli.md) for flags and exit codes.
 
-## Languages & optional AI
+## Languages
 
-- **Languages:** TypeScript/JavaScript, **Python** and **Java** today. Languages
-  are selected in config (`languages: [...]`) via a pluggable analyzer registry —
-  Go and Rust are on the roadmap and slot in without changing the core.
-- **AI is optional and off by default.** The deterministic core needs no LLM.
-  Opt in with `axiomap init --ai`; the API key is read from an env var (never
-  stored), and `axiomap explain --dry-run` shows exactly what would be sent.
+Today: **TypeScript/JavaScript, Python and Java**. `init` auto-detects them
+(`tsconfig.json`/`package.json`, `pyproject.toml`/`requirements.txt`,
+`pom.xml`/`build.gradle`); you can also select them explicitly:
+
+```yaml
+# .axiomap/config.yml
+languages:
+  - typescript # also analyzes JavaScript
+  - python
+  - java
+```
+
+```bash
+axiomap init --language ts,python   # override detection
+```
+
+Languages plug in via an analyzer registry, so **Go and Rust** (on the roadmap)
+slot in without changing the analysis core.
+
+## AI explanations (optional)
+
+AxioMap is fully deterministic and **needs no AI** — the core never calls an
+LLM. The AI integration is **opt-in and off by default**. When enabled,
+`axiomap explain` turns the analysis into a human explanation. It sends only the
+**analysis summary (findings, metrics, modules) — never your source code**.
+
+### 1. Enable it
+
+```bash
+axiomap init --ai --ai-provider openai   # or: anthropic | local
+```
+
+This writes an `ai` block to your config. The **API key is read from an
+environment variable** (named by `apiKeyEnv`) and is **never stored** in config:
+
+```yaml
+ai:
+  enabled: true
+  provider: openai # anthropic | openai | local
+  apiKeyEnv: OPENAI_API_KEY
+  model: gpt-4o-mini # optional; provider default otherwise
+  # baseUrl: http://localhost:11434/v1   # for provider: local (Ollama, etc.)
+```
+
+### 2. Set your key (same shell session)
+
+```bash
+export OPENAI_API_KEY=sk-...        # bash/zsh
+$env:OPENAI_API_KEY = "sk-..."      # PowerShell
+```
+
+### 3. Run
+
+```bash
+axiomap explain              # explain the current findings
+axiomap explain --summary    # summarize the architecture (great for onboarding)
+axiomap explain --redact     # replace file paths with placeholders before sending
+axiomap explain --dry-run    # print EXACTLY what would be sent — no API call, no key
+```
+
+### Providers
+
+| Provider    | Endpoint                                   | Key env (default)   |
+| ----------- | ------------------------------------------ | ------------------- |
+| `anthropic` | Anthropic Messages API                     | `ANTHROPIC_API_KEY` |
+| `openai`    | OpenAI Chat Completions                    | `OPENAI_API_KEY`    |
+| `local`     | OpenAI-compatible `baseUrl` (e.g. Ollama)  | _none required_     |
+
+### Privacy
+
+- No source code is sent — only the analysis summary.
+- `--redact` replaces file paths with `path#N` placeholders.
+- `--dry-run` prints the exact payload first.
+- `provider: local` keeps everything on your machine.
+
+Full details: [docs/ai.md](./docs/ai.md).
+
+## Use with AI clients (MCP)
+
+Expose AxioMap's intelligence to MCP clients (Claude Desktop, Cursor, …) via the
+`axiomap-mcp` server over stdio. It offers six tools: `get_codebase_map`,
+`get_module_dependencies`, `get_architecture_violations`, `get_critical_files`,
+`get_pr_risk_score` and `get_agent_instructions`. See [docs/mcp.md](./docs/mcp.md).
 
 ## Packages
 
