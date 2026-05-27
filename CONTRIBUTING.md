@@ -173,6 +173,19 @@ in `policy-engine.ts`, give it a stable `ruleId` in `RULE_IDS`, wire its weight
 into scoring if relevant, and add tests. Every finding must carry `severity`,
 `category` and `evidence`.
 
+## Good first contributions
+
+- **New language analyzers** — **Go** and **Rust** are the next planned
+  languages (see [Adding a language analyzer](#adding-a-language-analyzer)).
+- **Stack detection** — extend the dependency→technology map in
+  `packages/core/src/analysis/stack.ts` with more frameworks/libraries.
+- **More policy rules** — e.g. layering heuristics (controller → service →
+  repository → model) that suggest boundaries automatically.
+- **Module detection** — refine `detectModules` heuristics for unusual layouts.
+
+Open an issue describing the change first if it's non-trivial, so we can align
+on the approach before you invest time.
+
 ## Releasing
 
 Maintainers cut releases from `main`. Keep the **Unreleased** section of

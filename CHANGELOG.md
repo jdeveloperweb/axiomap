@@ -49,8 +49,19 @@ semantic versioning.
   `OVERVIEW.md`. The model receives a rich payload (per-module files,
   module-to-module dependencies, key files with their dependencies, cycles) and
   a generous token budget, and is prompted for detailed, per-module/per-file
-  documentation. Each step degrades gracefully to the deterministic version if
-  the AI call fails (e.g. no API key).
+  documentation. The files are generated **concurrently — one AI call per file —
+  with a live progress bar per file** (in a TTY; a plain line per file
+  otherwise). Each step degrades gracefully to the deterministic version if the
+  AI call fails (e.g. no API key).
+- **Monorepo & subproject support** — `init` detects languages and tsconfig
+  path aliases (`@/*`) **recursively** (root + subprojects), and include globs
+  are layout-agnostic (`**/*.ext`), so code in `web-ui/`, `service/`, etc. is
+  found and `@/...` imports resolve. Build/output dirs (`target`, `.next`,
+  `out`, `vendor`, `.venv`, …) are always ignored.
+- **Module detection across roots** — modules are detected per top-level root
+  and by descending to the first branching folder level, so a Next.js + Java
+  monorepo yields real modules (`git-cvs/app`, `git-cvs/lib`, `service/...`)
+  instead of one bucket.
 - **Automatic module detection** — when no modules are configured (or they
   match nothing), modules are derived from the directory structure below the
   common source root, so the codebase map and per-module metrics

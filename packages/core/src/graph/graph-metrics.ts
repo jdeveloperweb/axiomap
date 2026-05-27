@@ -41,37 +41,72 @@ export function moduleRole(name: string): string {
 export function detectModules(files: readonly SourceFile[]): ModuleConfig[] {
   if (files.length === 0) return [];
 
-  // Detect from production sources only; mixing in test trees (e.g.
-  // `src/test/java`) would shorten the common prefix and yield `main`/`test`
-  // instead of the real packages.
-  const sources = files.filter((f) => f.kind !== 'test');
+  // Detect from production source files only. Tests, config files (e.g.
+  // root-level `next.config.js`) and generated files would otherwise shorten
+  // the common prefix and collapse the real modules into one.
+  const sources = files.filter((f) => f.kind === 'source');
   const considered = sources.length > 0 ? sources : files;
-  const dirSegmentsPerFile = considered.map((f) =>
-    f.relativePath.split('/').slice(0, -1),
-  );
 
-  let prefix = dirSegmentsPerFile[0] ?? [];
-  for (const segs of dirSegmentsPerFile) {
-    let i = 0;
-    while (i < prefix.length && i < segs.length && prefix[i] === segs[i]) i += 1;
-    prefix = prefix.slice(0, i);
+  // Group by top-level directory first. In a monorepo (e.g. `web-ui/` +
+  // `service/`) the files share no common prefix, so we detect modules within
+  // each root separately and prefix the names with the root.
+  const roots = new Map<string, SourceFile[]>();
+  for (const file of considered) {
+    const top = file.relativePath.split('/')[0] ?? '';
+    (roots.get(top) ?? roots.set(top, []).get(top)!).push(file);
   }
-  const prefixLength = prefix.length;
-  const prefixPath = prefix.join('/');
+
+  const modules =
+    roots.size <= 1
+      ? detectWithin(considered, '')
+      : [...roots.values()].flatMap((group) =>
+          detectWithin(group, group[0]?.relativePath.split('/')[0] ?? ''),
+        );
+
+  return modules.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Groups a file set into modules by descending through single-container
+ * directory chains (e.g. `src`, `src/main/java/com/app`) to the first level
+ * that branches into multiple folders, then grouping by those folders. Files
+ * above/at the branch level go to `(root)`. This survives loose files sitting
+ * at intermediate levels (e.g. `next.config`-style or `Application.java`).
+ */
+function detectWithin(
+  files: readonly SourceFile[],
+  namePrefix: string,
+): ModuleConfig[] {
+  const dirSegmentsPerFile = files.map((f) => f.relativePath.split('/').slice(0, -1));
+
+  let depth = 0;
+  for (;;) {
+    const deeper = dirSegmentsPerFile.filter((d) => d.length > depth);
+    if (deeper.length === 0) break;
+    const segments = new Set(deeper.map((d) => d[depth]!));
+    if (segments.size > 1) break;
+    depth += 1;
+  }
+
+  const container = (dirSegmentsPerFile.find((d) => d.length >= depth) ?? []).slice(0, depth);
+  const named = (segment: string): string =>
+    namePrefix ? `${namePrefix}/${segment}` : segment;
 
   const paths = new Map<string, string>();
   for (const segs of dirSegmentsPerFile) {
-    if (segs.length > prefixLength) {
-      const name = segs[prefixLength]!;
-      paths.set(name, [...prefix, name].join('/'));
+    if (segs.length > depth) {
+      const segment = segs[depth]!;
+      paths.set(named(segment), [...container, segment].join('/'));
     } else {
-      paths.set(ROOT_MODULE_NAME, prefixPath || '.');
+      paths.set(named(ROOT_MODULE_NAME), container.join('/') || '.');
     }
   }
 
-  return [...paths.entries()]
-    .map(([name, path]) => ({ name, path, tags: ['auto-detected'] }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...paths.entries()].map(([name, path]) => ({
+    name,
+    path,
+    tags: ['auto-detected'],
+  }));
 }
 
 /**

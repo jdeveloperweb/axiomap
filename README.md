@@ -33,15 +33,16 @@ instructions — and guards it in CI.
 
 ## Features
 
-- ⚡ **One-command setup** — `axiomap init` detects your languages, **auto-detects modules**, analyzes, and generates everything in one step
+- ⚡ **One-command setup** — `axiomap init` detects languages, **auto-detects modules**, analyzes, and generates everything in one step
 - 🗺️ **Dependency graph** for TypeScript / JavaScript, **Python** and **Java** (imports, re-exports, dynamic, type-only)
+- 🏗️ **Monorepo-aware** — finds code in subprojects (`web-ui/`, `service/`), detects languages **and tsconfig path aliases** (`@/*`) recursively
 - 🧩 **Auto-detected modules** with inferred roles (HTTP adapter / business logic / data access / domain) and instability
 - 🧰 **Stack detection** — recognizes Spring, LangChain4j, JPA, React, Django, … from your dependencies
 - 🚧 **Architecture boundary** checks + 🔄 **circular dependency** detection (Tarjan SCC)
 - 🎯 **Critical-path** test-gap and **high-coupling** detection
 - 📊 Deterministic **architecture health score** and **PR risk score**
 - 🤖 Generates **`AGENTS.md`**, `CODEBASE_MAP.md`, `ARCHITECTURE.md` (a real spec) and Copilot instructions
-- 🧠 **Optional AI** — writes a natural-language `OVERVIEW.md` and explains findings (opt-in, your key)
+- 🧠 **Optional AI** — rewrites every doc (one call per file, **in parallel with a progress bar**) and explains findings (opt-in, your key)
 - ✅ CI-friendly **`check`**, a **GitHub Action**, and an **MCP server** for AI clients
 
 ## Quickstart
@@ -69,6 +70,25 @@ Analyzed 45 file(s), 8 module(s) — health 100/100 (A).
 - .axiomap/reports/latest.md
 - .axiomap/reports/latest.json
 ```
+
+## What you get
+
+A real **architecture map** — every module with its role, dependents (`In`),
+dependencies (`Out`) and **instability** `I = Out / (In + Out)`:
+
+| Module       | Role               | Files | In  | Out | I    |
+| ------------ | ------------------ | ----: | --: | --: | ---- |
+| `api`        | HTTP / API adapter |     7 |   0 |  18 | 1.00 |
+| `service`    | Business logic     |    13 |   8 |  25 | 0.76 |
+| `repository` | Data access        |     8 |  18 |   9 | 0.33 |
+| `model`      | Domain / data model |    9 |  27 |   0 | 0.00 |
+
+> Healthy dependencies flow from unstable (`api`, I=1.0) to stable (`model`,
+> I=0.0). Modules are auto-detected from your folder structure — no config needed.
+
+Plus `CODEBASE_MAP.md`, a spec-style `ARCHITECTURE.md`, `AGENTS.md`, JSON/Markdown
+reports, change-impact hotspots (most-depended-upon files), cycles and external
+dependencies.
 
 ## How it works
 
@@ -100,8 +120,11 @@ See [docs/cli.md](./docs/cli.md) for flags and exit codes.
 ## Languages
 
 Today: **TypeScript/JavaScript, Python and Java**. `init` auto-detects them
-(`tsconfig.json`/`package.json`, `pyproject.toml`/`requirements.txt`,
-`pom.xml`/`build.gradle`); you can also select them explicitly:
+**recursively** (so monorepos with code in subprojects — e.g. a Next.js
+`web-ui/` next to a Java `service/` — are picked up), reading
+`tsconfig.json`/`package.json`, `pyproject.toml`/`requirements.txt` and
+`pom.xml`/`build.gradle`, and importing any tsconfig `paths` aliases so `@/...`
+imports resolve. You can also select languages explicitly:
 
 ```yaml
 # .axiomap/config.yml
@@ -126,10 +149,11 @@ deterministically. The AI integration is **opt-in and off by default**.
 
 When enabled, `axiomap explain` turns the analysis into a human explanation, and
 `axiomap init --ai` **rewrites `AGENTS.md`, `CODEBASE_MAP.md` and `ARCHITECTURE.md`
-with the model** (grounded on the deterministic baseline, so facts are preserved)
-and adds a natural-language `OVERVIEW.md`. If the AI call fails (e.g. no key), the
-deterministic versions are kept. AI requests send only the **analysis summary
-(findings, metrics, modules) — never your source code**.
+with the model** — one call per file, **generated concurrently with a live
+progress bar per file** — grounded on the deterministic baseline so facts are
+preserved, and adds a natural-language `OVERVIEW.md`. If a call fails (e.g. no
+key), that file keeps its deterministic version. AI requests send only the
+**analysis summary (findings, metrics, modules) — never your source code**.
 
 ### 1. Enable it
 

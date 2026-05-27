@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { Dirent } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Command } from 'commander';
 import {
@@ -14,10 +15,11 @@ import {
   type LoadedConfig,
   type ScanResult,
 } from '@axiomap/core';
-import { createAiClient, type DocKind } from '@axiomap/ai';
+import { createAiClient, type AiClient, type DocKind } from '@axiomap/ai';
 import { analyzeRepository } from '../analysis.js';
 import { writeReports } from '../reporter.js';
 import { writeGeneratedFiles } from '../generate.js';
+import { withProgress, type ProgressTask } from '../progress.js';
 import { reportError } from '../errors.js';
 import { AVAILABLE_LANGUAGES } from '../language-registry.js';
 import { resolveGlobals, uiFor } from '../context.js';
@@ -70,10 +72,13 @@ export function runInit(options: InitOptions, ui: Ui): InitResult | undefined {
   const packageManager = detectPackageManager(cwd);
   ui.debug(`detected project "${name}" (${packageManager}), languages: ${languages.join(', ')}`);
 
+  const tsAliases = languages.includes('typescript') ? detectTsAliases(cwd) : {};
+
   const yaml = renderConfigTemplate({
     name,
     packageManager,
     languages,
+    ...(Object.keys(tsAliases).length > 0 ? { tsAliases } : {}),
     ...(options.minimal ? { minimal: true } : {}),
     ...(options.ai ? { ai: options.ai } : {}),
   });
@@ -152,7 +157,7 @@ export function runInit(options: InitOptions, ui: Ui): InitResult | undefined {
 async function enrichDocsWithAi(ctx: InitResult, ui: Ui): Promise<void> {
   const { colors } = ui;
 
-  let client;
+  let client: AiClient;
   try {
     client = createAiClient(ctx.loaded.config.ai);
   } catch (error) {
@@ -160,11 +165,10 @@ async function enrichDocsWithAi(ctx: InitResult, ui: Ui): Promise<void> {
     return;
   }
 
-  ui.print('');
-  ui.print(colors.dim(`Enriching docs with AI (${client.provider})…`));
-
   const root = ctx.loaded.rootPath;
   const generate = ctx.loaded.config.agent.generate;
+  const footer = '\n\n> Enriched by AxioMap AI from a deterministic analysis.\n';
+
   const docs: Array<{ file: string; kind: DocKind; baseline: string }> = [];
   if (generate.agentsMd) {
     docs.push({ file: 'AGENTS.md', kind: 'agents', baseline: renderAgentsMd(ctx.result) });
@@ -184,27 +188,39 @@ async function enrichDocsWithAi(ctx: InitResult, ui: Ui): Promise<void> {
     });
   }
 
-  const footer = '\n\n> Enriched by AxioMap AI from a deterministic analysis.\n';
-  for (const doc of docs) {
-    try {
+  // One independent AI call per file — run them all concurrently with a live
+  // progress bar per file.
+  const tasks: Array<ProgressTask<void>> = docs.map((doc) => ({
+    label: doc.file,
+    run: async () => {
       const enriched = await client.enrichDocument(doc.kind, doc.baseline, ctx.result);
       writeFileSync(resolve(root, doc.file), `${enriched.trim()}${footer}`, 'utf8');
-      ui.print(`${colors.green('✓')} ${doc.file} (AI)`);
-    } catch (error) {
-      ui.print(colors.yellow(`Kept deterministic ${doc.file}: ${messageOf(error)}`));
-    }
-  }
+    },
+  }));
+  tasks.push({
+    label: 'OVERVIEW.md',
+    run: async () => {
+      const text = await client.summarizeArchitecture(ctx.result);
+      writeFileSync(
+        resolve(root, 'OVERVIEW.md'),
+        `# ${ctx.loaded.config.project.name} — Overview\n\n${text}\n`,
+        'utf8',
+      );
+    },
+  });
 
-  try {
-    const text = await client.summarizeArchitecture(ctx.result);
-    writeFileSync(
-      resolve(root, 'OVERVIEW.md'),
-      `# ${ctx.loaded.config.project.name} — Overview\n\n${text}\n`,
-      'utf8',
+  ui.print('');
+  ui.print(colors.dim(`Enriching ${tasks.length} docs with AI (${client.provider})…`));
+  const results = await withProgress(ui, tasks);
+
+  const failed = results.filter((r) => !r.ok).length;
+  ui.print('');
+  if (failed === 0) {
+    ui.print(`${colors.green('✓')} All docs enriched by AI.`);
+  } else {
+    ui.print(
+      colors.yellow(`${failed} doc(s) kept their deterministic version (AI call failed).`),
     );
-    ui.print(`${colors.green('✓')} OVERVIEW.md (AI)`);
-  } catch (error) {
-    ui.print(colors.yellow(`Skipped OVERVIEW.md: ${messageOf(error)}`));
   }
 }
 
@@ -220,15 +236,174 @@ const LANGUAGE_MARKERS: Array<{ language: string; files: string[] }> = [
   { language: 'java', files: ['pom.xml', 'build.gradle'] },
 ];
 
+const DETECT_SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  '.next',
+  'target',
+  'vendor',
+  '.venv',
+  '__pycache__',
+  'coverage',
+  '.axiomap',
+]);
+
+/**
+ * Detects languages by scanning the repo (root + subdirectories, shallow) for
+ * marker files. Walking a few levels deep finds languages in monorepos where
+ * code lives in subprojects (e.g. `web-ui/package.json`, `service/pom.xml`).
+ */
 function detectLanguages(cwd: string): { supported: string[]; unsupported: string[] } {
-  const supported: string[] = [];
-  const unsupported: string[] = [];
-  for (const marker of LANGUAGE_MARKERS) {
-    if (!marker.files.some((f) => existsSync(join(cwd, f)))) continue;
-    if (AVAILABLE_LANGUAGES.includes(marker.language)) supported.push(marker.language);
-    else unsupported.push(marker.language);
+  const supported = new Set<string>();
+  const unsupported = new Set<string>();
+
+  const visit = (dir: string, depth: number): void => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    const fileNames = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+    for (const marker of LANGUAGE_MARKERS) {
+      if (marker.files.some((f) => fileNames.has(f))) {
+        (AVAILABLE_LANGUAGES.includes(marker.language) ? supported : unsupported).add(
+          marker.language,
+        );
+      }
+    }
+    if (depth <= 0) return;
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.name.startsWith('.') && !DETECT_SKIP_DIRS.has(entry.name)) {
+        visit(join(dir, entry.name), depth - 1);
+      }
+    }
+  };
+
+  visit(cwd, 3);
+  return { supported: [...supported], unsupported: [...unsupported] };
+}
+
+/**
+ * Detects tsconfig path aliases across the repo (root + subprojects) and
+ * rebases them to repo-relative globs, so `@/...` imports resolve during
+ * analysis. Best-effort: tolerant of JSONC comments and unreadable files.
+ */
+function detectTsAliases(cwd: string): Record<string, string> {
+  const aliases: Record<string, string> = {};
+
+  const visit = (dir: string, depth: number): void => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    if (entries.some((e) => e.isFile() && e.name === 'tsconfig.json')) {
+      readTsconfigAliases(dir, cwd, aliases);
+    }
+    if (depth <= 0) return;
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.name.startsWith('.') && !DETECT_SKIP_DIRS.has(entry.name)) {
+        visit(join(dir, entry.name), depth - 1);
+      }
+    }
+  };
+
+  visit(cwd, 3);
+  return aliases;
+}
+
+function readTsconfigAliases(
+  dir: string,
+  cwd: string,
+  aliases: Record<string, string>,
+): void {
+  try {
+    const json = parseJsonc(readFileSync(join(dir, 'tsconfig.json'), 'utf8'));
+    const compilerOptions = isRecord(json) ? json['compilerOptions'] : undefined;
+    if (!isRecord(compilerOptions)) return;
+    const baseUrl =
+      typeof compilerOptions['baseUrl'] === 'string' ? compilerOptions['baseUrl'] : '.';
+    const paths = compilerOptions['paths'];
+    if (!isRecord(paths)) return;
+
+    const baseDir = resolve(dir, baseUrl);
+    for (const [key, value] of Object.entries(paths)) {
+      const first = Array.isArray(value) ? value[0] : undefined;
+      if (typeof first !== 'string' || key in aliases) continue;
+      aliases[key] = toPosix(relative(cwd, resolve(baseDir, first)));
+    }
+  } catch {
+    // Ignore unparseable tsconfig.
   }
-  return { supported, unsupported };
+}
+
+/** Parses JSON that may contain comments and trailing commas (JSONC). */
+function parseJsonc(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Fall back to a string-aware comment strip (so globs like "**/*.ts" inside
+    // string values are not mistaken for block comments) + trailing-comma fix.
+    const stripped = stripJsoncComments(text).replace(/,(\s*[}\]])/g, '$1');
+    return JSON.parse(stripped);
+  }
+}
+
+/** Removes line and block comments while preserving string literals. */
+function stripJsoncComments(text: string): string {
+  let out = '';
+  let inString = false;
+  let inLine = false;
+  let inBlock = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i]!;
+    const next = text[i + 1];
+    if (inLine) {
+      if (c === '\n') {
+        inLine = false;
+        out += c;
+      }
+      continue;
+    }
+    if (inBlock) {
+      if (c === '*' && next === '/') {
+        inBlock = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (inString) {
+      out += c;
+      if (c === '\\') {
+        out += next ?? '';
+        i += 1;
+      } else if (c === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (c === '"') {
+      inString = true;
+      out += c;
+    } else if (c === '/' && next === '/') {
+      inLine = true;
+      i += 1;
+    } else if (c === '/' && next === '*') {
+      inBlock = true;
+      i += 1;
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 function detectProjectName(cwd: string): string {

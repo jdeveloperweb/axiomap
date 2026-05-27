@@ -13,6 +13,8 @@ export interface ConfigTemplateOptions {
   languages?: string[];
   /** Optional AI block. When omitted, a disabled block is emitted for discovery. */
   ai?: ConfigTemplateAi;
+  /** tsconfig-style import aliases (e.g. `{ "@/*": "web-ui/src/*" }`). */
+  tsAliases?: Record<string, string>;
   /** Emit a smaller config without the optional architecture/critical sections. */
   minimal?: boolean;
 }
@@ -23,14 +25,18 @@ const DEFAULT_API_KEY_ENV: Record<ConfigTemplateAi['provider'], string> = {
   local: 'AXIOMAP_AI_KEY',
 };
 
-/** Default include globs per language, used to scaffold a usable config. */
+/**
+ * Default include globs per language. Layout-agnostic (`**` rather than
+ * `src/**`) so code in monorepos / subprojects (e.g. `web-ui/`, `service/`) is
+ * found; heavy/build directories are excluded by config + always-on ignores.
+ */
 const INCLUDE_BY_LANGUAGE: Record<string, string[]> = {
-  typescript: ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.js', 'src/**/*.jsx'],
-  javascript: ['src/**/*.js', 'src/**/*.jsx'],
+  typescript: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+  javascript: ['**/*.js', '**/*.jsx'],
   python: ['**/*.py'],
   go: ['**/*.go'],
-  rust: ['src/**/*.rs'],
-  java: ['src/**/*.java'],
+  rust: ['**/*.rs'],
+  java: ['**/*.java'],
 };
 
 /** Extra exclude globs per language (e.g. virtualenvs, vendored deps). */
@@ -76,8 +82,8 @@ export function renderConfigTemplate(options: ConfigTemplateOptions): string {
   const languages = options.languages ?? ['typescript'];
   const languagesYaml = languages.map((l) => `  - ${l}`).join('\n');
   const includeYaml = globsForLanguages(languages, INCLUDE_BY_LANGUAGE, [
-    'src/**/*.ts',
-    'src/**/*.tsx',
+    '**/*.ts',
+    '**/*.tsx',
   ])
     .map((g) => `  - "${g}"`)
     .join('\n');
@@ -86,6 +92,10 @@ export function renderConfigTemplate(options: ConfigTemplateOptions): string {
     '**/*.generated.ts',
     '**/node_modules/**',
     '**/dist/**',
+    '**/build/**',
+    '**/out/**',
+    '**/.next/**',
+    '**/target/**',
     '**/coverage/**',
     ...globsForLanguages(languages, EXCLUDE_BY_LANGUAGE, []),
   ]
@@ -97,6 +107,14 @@ export function renderConfigTemplate(options: ConfigTemplateOptions): string {
   ])
     .map((g) => `    - "${g}"`)
     .join('\n');
+
+  const aliasEntries = Object.entries(options.tsAliases ?? {});
+  const languageBlock =
+    aliasEntries.length > 0
+      ? `\n# Import aliases detected from tsconfig (so \`@/...\` imports resolve).\nlanguage:\n  typescript:\n    aliases:\n${aliasEntries
+          .map(([key, value]) => `      "${key}": "${value}"`)
+          .join('\n')}\n`
+      : '';
 
   const header = `# AxioMap configuration
 # Docs: https://github.com/axiomap/axiomap/blob/main/docs/configuration.md
@@ -113,7 +131,7 @@ ${includeYaml}
 
 exclude:
 ${excludeYaml}
-`;
+${languageBlock}`;
 
   if (options.minimal) {
     return `${header}
